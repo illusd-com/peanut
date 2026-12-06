@@ -101,7 +101,8 @@
   @media(max-width:760px){.facts{grid-template-columns:1fr 1fr}}
   .fact{background:var(--white);padding:22px 20px;border-right:2px solid var(--ink)}
   .fact:last-child{border-right:none}
-  .fact .n{font-size:30px;font-weight:900;letter-spacing:-.03em;color:var(--peanut-d)}
+  .fact .n{font-size:30px;font-weight:900;letter-spacing:-.03em;color:var(--peanut-d);
+    transition:color .3s;font-variant-numeric:tabular-nums}
   .fact .l{font-size:13px;font-weight:700;margin-top:4px;color:var(--ink-2)}
 
   /* 特色 */
@@ -231,18 +232,18 @@
   </div>
 </section>
 
-<!-- 事實 -->
+<!-- 即時監測 -->
 <section id="facts">
   <div class="wrap">
     <div class="sec-head">
-      <div class="num">02 / 這台服的實際運作方式</div>
-      <h2>不誇大，以下是認得出來的數字</h2>
+      <div class="num">02 / 即時監測</div>
+      <h2>這一刻跑起來的樣子</h2>
+      <p>數字每 10 秒重新抓一次。離線就是離線，不寫場面話。</p>
     </div>
     <div class="facts">
-      <div class="fact"><div class="n">1,385</div><div class="l">項物品有收購價，全部寫在價格表裡</div></div>
-      <div class="fact"><div class="n">60fps</div><div class="l">TPS 長駐 20.0（跑 Paper 26.3 最新版）</div></div>
-      <div class="fact"><div class="n">3 次</div><div class="l">搬家次數，歷經 DDoS 與 ISP 封鎖仍存活</div></div>
-      <div class="fact"><div class="n">1 個</div><div class="l">自製插件，領地與經濟都寫在同一支裡</div></div>
+      <div class="fact"><div class="n" id="live-ping">—</div><div class="l">伺服器回應（ms，越低越好）</div></div>
+      <div class="fact"><div class="n" id="live-players">—</div><div class="l">線上人數（Java + 基岩）</div></div>
+      <div class="fact"><div class="n" id="live-version">—</div><div class="l">遊戲版本</div></div>
     </div>
   </div>
 </section>
@@ -391,8 +392,14 @@ async function refresh(){
   const card = document.getElementById("status-card");
   const txt = document.getElementById("state-text");
   const list = document.getElementById("player-list");
-  let java = null, bedrock = null;
+  const pingEl = document.getElementById("live-ping");
+  const playersEl = document.getElementById("live-players");
+  const verEl = document.getElementById("live-version");
+
+  let java = null, bedrock = null, ping = null;
+  const t0 = performance.now();
   try{ java = await (await fetch(JAVA_API)).json(); }catch(e){}
+  ping = Math.round(performance.now() - t0);
   try{ bedrock = await (await fetch(BEDROCK_API)).json(); }catch(e){}
 
   const jOn = !!(java && java.online);
@@ -409,12 +416,17 @@ async function refresh(){
     txt.textContent = "離線或維護中，請到 Discord 看公告";
   }
   list.textContent = names.length ? "目前線上：" + names.join("、") : "線上名單：伺服器開啟時顯示";
+
+  // 即時監測磚
+  pingEl.textContent = (ping == null || ping < 0) ? "—" : ping;
+  playersEl.textContent = (jN + bN) + " 人";
+  verEl.textContent = jOn && java.version ? String(java.version) : "—";
 }
 
 document.getElementById("state-text");
 
 refresh();
-setInterval(refresh, 30000);
+setInterval(refresh, 10000);
 </script>
 </body>
 </html>
